@@ -1,0 +1,32 @@
+# Forja Agents
+
+> Forja is a way of working with Buzz (https://github.com/block/buzz) for professional software development with a team of AI agents: an Orchestrator, a Developer, an independent Auditor and Security reviewer, UI/UX and Brainstorming on demand, and a human Owner who approves plans and takes decisions. It provides role prompts, a working protocol (risk levels L1–L4, plan approval, STOP conditions, task folders), per-project isolation and the scripts that run one team per project on a self-hosted server. Author: Liviu Stoica. Code MIT, documentation and prompts CC BY 4.0.
+
+This is a public, anonymized edition of a private setup. The scripts assume the author's server, network and accounts; the method, the role prompts and the rules are the reusable part. Project names are replaced with ProjA…ProjD.
+
+## Start here
+
+- [README](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/README.md): the idea, comparison with working directly in Claude Code or Codex, results in numbers, what is reusable, limitations
+- [Architecture](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/ARCHITECTURE.md): Buzz relay, agents as systemd units, Labs, isolation, authentication and models
+- [AI workflow](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/AI_WORKFLOW.md): risk levels L1–L4, approvals, STOP conditions, final report
+
+## Roles (prompts)
+
+- [Team header](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/team-header.md): rules shared by every role, handoff format, Owner decisions
+- [Orchestrator](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/orch.md): plans, delegates, asks the Owner only for decisions
+- [Developer](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/dev.md): implements in its own Lab clone, without push rights
+- [Auditor](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/audit.md): independent review by commit SHA in a fresh clone, severity threshold
+- [Security](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/security.md): security review of the delivered SHA
+- [UI/UX](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/ux.md) and [Brainstorming](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/roles/brainstorm.md): on demand
+
+## Reusable without the infrastructure
+
+- [Task folder](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/ai-tasks/README.md): brief, contract, report, review, decision, release
+- [Project requirements](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/PROJECTS.md): what a project needs so the agent does not guess, onboarding
+- [Agent instruction examples](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/examples/README.md): CLAUDE.md, AGENTS.md and the /learn-project command
+
+## Optional
+
+- [Operations](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/infra/buzz/README.md): installing, running, syncing and handing over the agents
+- [Functions catalog](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/FUNCTIONS_CATALOG.md): what each script does
+- [Slim protocol proposal](https://raw.githubusercontent.com/LiviuStoica73/forja-agents/main/docs/proposals/SLIM_PROTOCOL.md): analysis of a failed run and the changes it led to
