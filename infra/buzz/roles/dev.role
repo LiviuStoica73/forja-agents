@@ -1,0 +1,10 @@
+# Developer: implements in its own Lab, local commit.
+ROLE_TITLE="Developer"
+ORDER=20
+PROVIDER=claude
+MODEL=claude-sonnet-5-5
+EFFORT=high
+LAB_ACCESS=rw
+SLEEP_AFTER=0
+LISTENS_TO="orch"
+SKILLS="learn-project"

@@ -1,0 +1,10 @@
+# Auditor: independently checks the Developer's diff in a fresh clone.
+ROLE_TITLE="Auditor"
+ORDER=30
+PROVIDER=claude
+MODEL=claude-opus-5-5
+EFFORT=medium
+LAB_ACCESS=ro
+SLEEP_AFTER=0
+LISTENS_TO="orch"
+SKILLS="code-reviewer"

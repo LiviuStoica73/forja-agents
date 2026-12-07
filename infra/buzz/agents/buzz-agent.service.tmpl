@@ -1,0 +1,30 @@
+[Unit]
+Description=Buzz agent %i for project @PROJECT@
+After=network-online.target docker.service tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@RUNNER@
+Group=@GROUP@
+ExecStart=/opt/buzz-agents/run_agent.sh @PROJECT@ %i
+Restart=on-failure
+RestartSec=15
+StandardOutput=append:/srv/agents/@PROJECT@/logs/%i.log
+StandardError=inherit
+
+# Filesystem: read-only system, no /home, writable only project dir + runner home.
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/agents/@PROJECT@ /var/lib/@RUNNER@
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+# Network: no loopback, LAN or Docker networks; DNS via systemd-resolved stays
+# allowed. The relay is reached through the tailnet address. Adapt the deny list
+# to your own network before use.
+IPAddressAllow=127.0.0.53/32
+IPAddressDeny=127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+# UI/UX and design: proposals, components, interface review. Sleeps when not in use.
+ROLE_TITLE="UI/UX"
+ORDER=50
+PROVIDER=claude
+MODEL=claude-sonnet-5-5
+EFFORT=medium
+LAB_ACCESS=rw
+SLEEP_AFTER=900
+LISTENS_TO="orch"
+SKILLS="learn-project ui-ux-pro-max"

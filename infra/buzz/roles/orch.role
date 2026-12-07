@@ -1,0 +1,11 @@
+# Orchestrator: conversation, plan, delegation. Does not write code.
+ROLE_TITLE="Orchestrator"
+ORDER=10
+PROVIDER=codex
+MODEL=
+EFFORT=
+LAB_ACCESS=ro
+SLEEP_AFTER=0
+# Roles whose messages it receives (the Owner is always included).
+LISTENS_TO="dev audit security ux"
+SKILLS=""

@@ -1,0 +1,10 @@
+# Brainstorming: conversation with the Owner, no write access to code. Sleeps when not in use.
+ROLE_TITLE="Brainstorming"
+ORDER=60
+PROVIDER=claude
+MODEL=claude-opus-5-5
+EFFORT=high
+LAB_ACCESS=ro
+SLEEP_AFTER=900
+LISTENS_TO=""
+SKILLS="brainstorm"

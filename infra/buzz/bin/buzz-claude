@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run the Buzz CLI as Claude Code's own identity ("Claude Code (assistant)"), never as the owner.
+# The key is read inside this script, so a Claude session never has to open the key file or see its value.
+#
+# Usage: buzz-claude <group> <command> [args...]
+# Allowed: messages get|thread|search|send|edit, channels list|get|members, users get|presence.
+# Everything else (delete, add-member, canvas, agents, ...) is refused: those are owner actions.
+#
+# `messages send|edit` needs BUZZ_CLAUDE_TAG (e.g. "[ProjC]"); it is put in front of the text so the
+# reader can tell which Claude Code session wrote it. The first Owner message that delegates authority
+# names this identity; the tag only says which session is speaking.
+# Env: BUZZ_RELAY_URL overrides the relay (default: the tailnet relay of this deployment).
+set -euo pipefail
+
+keypair="${BUZZ_CLAUDE_KEYPAIR:-$HOME/buzz-home/claude.keypair}"
+buzz="${BUZZ_BIN:-/opt/buzz-agents/bin/buzz}"
+relay="${BUZZ_RELAY_URL:-https://relay-host.example.ts.net}"
+
+group="${1:-}"; cmd="${2:-}"
+case "$group $cmd" in
+  "messages get"|"messages thread"|"messages search"|"messages send"|"messages edit") ;;
+  "channels list"|"channels get"|"channels members") ;;
+  "users get"|"users presence") ;;
+  *) echo "buzz-claude: '$group $cmd' is not allowed (read/post only; owner actions go through the Owner)" >&2; exit 2 ;;
+esac
+
+[[ -r "$keypair" ]] || { echo "buzz-claude: identity file missing" >&2; exit 1; }
+secret="$(sed -n 's/^Secret key: *//p' "$keypair" | tr -d '[:space:]')"
+[[ "$secret" =~ ^[0-9a-f]{64}$ ]] || { echo "buzz-claude: identity file has no usable key" >&2; exit 1; }
+
+args=("$@")
+if [[ "$group $cmd" == "messages send" || "$group $cmd" == "messages edit" ]]; then
+  tag="${BUZZ_CLAUDE_TAG:-}"
+  [[ -n "$tag" ]] || { echo "buzz-claude: set BUZZ_CLAUDE_TAG (e.g. \"[ProjC]\") before sending" >&2; exit 2; }
+  for i in "${!args[@]}"; do
+    if [[ "${args[$i]}" == --content=* ]]; then
+      echo "buzz-claude: use '--content <text>' (not '--content=')" >&2; exit 2
+    fi
+    if [[ "${args[$i]}" == "--content" ]]; then
+      value="${args[$((i + 1))]:-}"
+      if [[ "$value" == "-" ]]; then value="$(cat)"; fi
+      [[ "$value" == "$tag"* ]] || value="$tag $value"
+      args[$((i + 1))]="$value"
+    fi
+  done
+fi
+
+BUZZ_RELAY_URL="$relay" BUZZ_PRIVATE_KEY="$secret" exec "$buzz" "${args[@]}"

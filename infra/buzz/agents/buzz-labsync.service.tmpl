@@ -1,0 +1,18 @@
+[Unit]
+Description=Buzz Lab sync for project @PROJECT@ (fast-forward the agents' Labs to their mirrors)
+
+[Service]
+Type=oneshot
+User=@RUNNER@
+Group=@GROUP@
+ExecStart=/opt/buzz-agents/sync_labs.sh @PROJECT@
+StandardOutput=append:/srv/agents/@PROJECT@/logs/labsync.log
+StandardError=inherit
+
+# Local files only: same filesystem limits as the agents, and no network at all.
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/agents/@PROJECT@ /var/lib/@RUNNER@
+PrivateTmp=yes
+NoNewPrivileges=yes
+IPAddressDeny=any
