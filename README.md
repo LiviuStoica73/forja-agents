@@ -182,6 +182,10 @@ work, and what have you already solved differently? Where do you see unnecessary
 you check an AI assistant's work before merging? Do you have a cheaper way to get an independent
 review?
 
+Contributions: this repository is a published edition of a private one, so changes are ported by
+hand. Pull requests are welcome for small fixes (typos, broken links, unclear wording); for
+anything larger, please open an issue first.
+
 ## 13. Author
 
 Liviu Stoica — [LinkedIn](https://www.linkedin.com/in/liviu-stoica/)
