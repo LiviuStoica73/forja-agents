@@ -7,7 +7,8 @@
 # lab access, idle sleep, skills) and enabled per project through ROLES in project.env.
 #
 # Layout per project (created by install_project.sh):
-#   /srv/agents/<project>/project.env   RUNNER_USER, BASE_BRANCH, ROLES, optional SKILLS_<ROLE>, EXTRA_PATH
+#   /srv/agents/<project>/project.env   RUNNER_USER, BASE_BRANCH, ROLES, optional SKILLS_<ROLE>, EXTRA_PATH,
+#                                       HEARTBEAT_<ROLE> + CHANNEL
 #                                        (TEAM_LANGUAGE is read by render_team.sh)
 #   /srv/agents/<project>/relay.env     BUZZ_RELAY_URL
 #   /srv/agents/<project>/team.md       team protocol (render_team.sh)
@@ -172,7 +173,29 @@ sleep_args=()
 if [[ "${SLEEP_AFTER:-0}" -gt 0 ]]; then
   sleep_args=(--lazy-pool --idle-pool-sleep "$SLEEP_AFTER")
 fi
-echo "[run_agent] project=$project role=$role provider=$AGENT_PROVIDER model=${ANTHROPIC_MODEL:-n/a} effort=${CLAUDE_CODE_EFFORT_LEVEL:-n/a} lab=$LAB_ACCESS sleep=${SLEEP_AFTER:-0}" >&2
+# Follow-up without a mention. Headless buzz-acp does not run Buzz Attention (timers, event watches), but it can
+# wake the agent on a timer: HEARTBEAT_<ROLE>=<seconds> in project.env, with the prompt roles/<role>.heartbeat.md
+# and CHANNEL=<uuid> (the project channel) substituted for {{CHANNEL}}. buzz-acp skips a heartbeat while the role
+# is busy or its pool sleeps, so it is refused for roles with SLEEP_AFTER > 0. Off by default.
+min_heartbeat=600
+heartbeat_var="HEARTBEAT_${role^^}"
+heartbeat="${!heartbeat_var:-0}"
+heartbeat_file="$runtime/roles/$role.heartbeat.md"
+heartbeat_args=()
+if [[ "$heartbeat" != 0 ]]; then
+  if [[ ! "$heartbeat" =~ ^[0-9]+$ ]] || ((10#$heartbeat < min_heartbeat)); then
+    echo "[run_agent] warning: $heartbeat_var must be 0 or >= $min_heartbeat seconds; heartbeat off" >&2
+  elif [[ ! "${CHANNEL:-}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+    echo "[run_agent] warning: $heartbeat_var needs CHANNEL=<uuid> in project.env; heartbeat off" >&2
+  elif [[ ! -r "$heartbeat_file" ]]; then
+    echo "[run_agent] warning: $heartbeat_file missing; heartbeat off" >&2
+  elif [[ "${SLEEP_AFTER:-0}" -gt 0 ]]; then
+    echo "[run_agent] warning: role $role sleeps when idle (SLEEP_AFTER); heartbeat off" >&2
+  else
+    heartbeat_args=(--heartbeat-interval "$((10#$heartbeat))" --heartbeat-prompt "$(sed "s/{{CHANNEL}}/$CHANNEL/g" "$heartbeat_file")")
+  fi
+fi
+echo "[run_agent] project=$project role=$role provider=$AGENT_PROVIDER model=${ANTHROPIC_MODEL:-n/a} effort=${CLAUDE_CODE_EFFORT_LEVEL:-n/a} lab=$LAB_ACCESS sleep=${SLEEP_AFTER:-0} heartbeat=${heartbeat_args[1]:-0}" >&2
 
 exec buzz-acp \
   --agent-owner "$BUZZ_AGENT_OWNER" \
@@ -181,4 +204,4 @@ exec buzz-acp \
   --team-instructions "$(cat "$base/team.md")" \
   --idle-timeout 620 \
   --max-turn-duration 1800 \
-  "${sleep_args[@]}"
+  "${sleep_args[@]}" "${heartbeat_args[@]}"

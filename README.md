@@ -132,8 +132,10 @@ messages and code comments stay in English whatever the setting.
 
 ## 8. Known limitations
 
-- The protocol is enforced by prompts, not technically: there is no task graph and no mandatory
-  budget.
+- Two gates are enforced by a script, not only by prompts (advice from the Buzz team): `import_lab.sh`
+  refuses a handover unless the Owner's signed message approved the current plan before the work started
+  and every reviewer the plan names signed a passing verdict on the exact commit. The rest of the protocol
+  is enforced by prompts: there is no task graph and no mandatory budget.
 - The Auditor/Developer separation is procedural: the roles of one project share the same Linux
   user.
 - A long chain consumes the same token budget I need for direct work.

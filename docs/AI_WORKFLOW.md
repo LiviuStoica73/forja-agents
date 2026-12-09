@@ -87,6 +87,10 @@ The standard chain: the Owner → Orchestrator (3-phase plan: discussion → pla
 Developer → Auditor (+ Security at L3) → final report → handover into the project
 (`import_lab.sh`, `infra/buzz/templates/PROMPT_TASK_HANDOVER.md`).
 
+The chain's gates do not depend on prompts alone: `import_lab.sh` refuses the handover without the Owner's
+signed approval of the current plan, with commits made before it, or without a passing verdict from every
+reviewer in the plan on the exact SHA (`handover_gate.py`; details in `infra/buzz/README.md`).
+
 Common rules, valid in any project (full source: `infra/buzz/roles/team-header.md`):
 
 - the team delivers locally; integration, push and deploy belong to the project;

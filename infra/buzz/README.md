@@ -104,6 +104,12 @@ Roles are defined once in `infra/buzz/roles/` and replicated into each project:
   Code, commits and code comments stay in English.
 - Per-project tools (pinned SDK, PostgreSQL binaries, etc.): `EXTRA_PATH="/path/a:/path/b"` in `project.env`;
   absolute paths only, appended to the end of `PATH`, so they cannot override the runtime's binaries.
+- Follow-up without a mention: `HEARTBEAT_ORCH=<seconds>` (minimum 600) and `CHANNEL=<channel uuid>` in
+  `project.env` wake the Orchestrator periodically with `roles/orch.heartbeat.md`: it follows up hand-offs with no
+  answer for over 60 minutes and applies point 4 of its role (L1/L2 decisions with no answer in 30 minutes). Buzz
+  Attention (timers and watches stored on the relay) is run by hosts such as Buzz Desktop, not by headless
+  `buzz-acp`; the `buzz-acp` heartbeat is the equivalent available there. `buzz-acp` skips a heartbeat while the role
+  is working or asleep, so it is only for roles without `SLEEP_AFTER`. Each heartbeat is a model turn; off by default.
 - The Labs of "read" roles are locked at startup: working files lose write permission
   (`chmod a-w`, excluding `.git`), and `run_agent.sh` unlocks and relocks them on every start.
   Tested: `touch` in the Brainstorming Lab gives `Permission denied`. It protects against accidental
@@ -164,6 +170,17 @@ The Buzz team delivers locally; integration, push and deploy belong to the proje
    `~/buzz-handover/<project>/<task-id>/` and writes the prompt for the project's Claude Code, filled in with the table: bases, heads, how many
    commits, fast-forward or diverged, how many commits a push will publish. The template:
    `templates/PROMPT_TASK_HANDOVER.md`. If a Lab has nothing new relative to `main`, it gets no branch.
+   **The handover gate** (`handover_gate.py`) reads the task thread in Buzz (with the read-only "Claude Code
+   (assistant)" identity) and refuses the handover, removing the branches it just created (exit 3), if: the current
+   plan (the Orchestrator's message whose first line is `PLAN <task> | review: audit[, security]`) is not followed by a
+   message starting with "Approved" (`GATE_APPROVAL_WORDS` in `project.env` adds the word of your team language)
+   signed by an approver (`GATE_APPROVERS`, default `owner`; e.g. `"owner claude"` with `CLAUDE_PUB` in `ids` to delegate);
+   a delivered commit is older than the first approval; a reviewer named in the plan has not signed, as its latest
+   sign-off on the head, `VERDICT <task> <sha40> <passing verdict>` with its own key (after the reviewed SHA only commits
+   inside `docs/ai-tasks/<task>/` are allowed). The Owner's key never reaches the runner, so agents cannot forge the
+   approval; the reviewers' keys and the commit times live with the agents, so those checks catch skipped, stale or
+   out-of-order steps, not a hostile agent. Explicit bypass: `--skip-gate "<reason>"`, written into the prompt. `--auto`
+   is not gated: its `buzz/<role>` branches are for viewing only and are not integrated.
    A project developed on another computer (no local clone in `REPO_SRC_*`, e.g. ProjD on the Mac) receives the branches in a bare
    repo `~/buzz-import/<project>/<repo>.git` on RTX, and the prompt contains the `git fetch ssh://…` and `rsync` commands for
    the clone and the reports on the other computer (`HANDOVER_SSH_HOST` in `project.env` if the RTX name differs from `hostname -s`).

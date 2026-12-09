@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hand a finished Buzz task over to the project: bring the writing roles' Lab branches into the
 # owner's working repositories as local branches and print the prompt for the project's own Claude Code.
-# Usage: import_lab.sh <project> <task-id> [--roles "dev ux"] [--template FILE]
+# Usage: import_lab.sh <project> <task-id> [--roles "dev ux"] [--template FILE] [--skip-gate "<reason>"]
 #        import_lab.sh <project> --auto [--roles "dev ux"]     (quiet; used by autosync.sh)
 #
 # What it does (nothing leaves this computer; no merge, no checkout, no push):
@@ -12,6 +12,15 @@
 #   - fills the project hand-over prompt (templates/PROMPT_TASK_HANDOVER.md) with that table and prints it
 #   - copies the reports the read-only roles left in /srv/agents/<project>/outbox/<role>/<task-id>/ to
 #     ~/buzz-handover/<project>/<task-id>/ (HANDOVER_ROOT), so they outlive the task
+#   - handover gate (handover_gate.py): reads the task thread in Buzz and refuses the hand-over (removes the
+#     branches it just created, exit 3) unless the Owner approved the current `PLAN <task>` before the first
+#     delivered commit and every reviewer the plan names signed `VERDICT <task> <sha> <passing verdict>` on the
+#     exact head (later commits only inside docs/ai-tasks/<task>/). Pubkeys and channel: IDS_FILE (default
+#     ~/buzz-home/projects/<project>/ids); approvers: GATE_APPROVERS in project.env (default "owner"), approval
+#     words: GATE_APPROVAL_WORDS (default "approved"; add the word your team language uses);
+#     the thread is read with BUZZ_READER (default ~/bin/buzz-claude, a read-only identity, never the Owner's).
+#     --skip-gate "<reason>" bypasses it; the reason is written into the prompt. --auto is not gated: its
+#     buzz/<role> branches are for viewing only and must not be integrated.
 # A repo without a local clone in REPO_SRC_* (URL or unset; the project is developed on another computer, e.g. ProjD)
 # is imported into a bare repository ~/buzz-import/<project>/<repo>.git (IMPORT_ROOT), kept at the mirror's BASE_BRANCH;
 # the prompt then tells the other computer how to `git fetch` the branches (HANDOVER_SSH_HOST overrides the host name).
@@ -21,7 +30,7 @@
 # Run as the owner. Re-running is safe (the branches are moved to the Labs' current heads).
 set -euo pipefail
 
-usage() { echo "usage: import_lab.sh <project> <task-id>|--auto [--roles \"dev ux\"] [--template FILE]" >&2; exit 2; }
+usage() { echo "usage: import_lab.sh <project> <task-id>|--auto [--roles \"dev ux\"] [--template FILE] [--skip-gate \"<reason>\"]" >&2; exit 2; }
 project="${1:-}"; task="${2:-}"
 [[ -n "$project" && -n "$task" ]] || usage
 shift 2
@@ -31,11 +40,12 @@ if [[ -d "$here/roles" ]]; then root="$here"; else root="$here/.."; fi
 roles_dir="${ROLES_DIR:-$root/roles}"
 template="$root/templates/PROMPT_TASK_HANDOVER.md"
 auto=0; [[ "$task" == "--auto" ]] && auto=1
-only_roles=""
+only_roles=""; skip_gate=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --roles) only_roles="${2:?}"; shift 2 ;;
     --template) template="${2:?}"; shift 2 ;;
+    --skip-gate) skip_gate="${2:?}"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -79,9 +89,12 @@ import_repo() {
   echo "$repo"
 }
 
-rows=""; notes=""; imported=0; remote_repos=()
+rows=""; notes=""; imported=0; remote_repos=(); gate_heads=(); gate_bases=()
 for mirror in "${mirrors[@]}"; do
   name="$(basename "$mirror" .git)"
+  # The Lab starts from the mirror's BASE_BRANCH, which can be ahead of the owner's local one: not task work.
+  mirror_base="$(git --git-dir="$mirror" rev-parse -q --verify "refs/heads/$BASE_BRANCH" || true)"
+  [[ -n "$mirror_base" ]] && gate_bases+=(--also-base "$mirror_base")
   src="$(src_for "$name")"
   if [[ -z "$src" || ! -d "$src/.git" ]]; then
     src="$(import_repo "$name" "$mirror")" || continue
@@ -146,6 +159,7 @@ for mirror in "${mirrors[@]}"; do
     if ((ahead > 0)); then
       notes+="### $name · $role"$'\n'"$(git -C "$src" log --oneline -n 12 "$BASE_BRANCH..$ref" | sed 's/^/- /')"$'\n\n'
     fi
+    gate_heads+=(--head "$name" "$role" "$src" "$ref")
     imported=$((imported + 1))
   done
 done
@@ -182,6 +196,26 @@ fi
 
 ((imported > 0)) || { echo "nothing to hand over: no writing role has commits beyond $BASE_BRANCH (already integrated?)" >&2; exit 0; }
 
+if [[ -n "$skip_gate" ]]; then
+  gate="Handover gate: SKIPPED by the Owner (--skip-gate): $skip_gate. Plan approval and verdicts were not checked by the script."
+  echo "handover gate skipped: $skip_gate" >&2
+else
+  gate_status=0
+  gate="$(python3 -I "$here/handover_gate.py" --task "$task" --base-branch "$BASE_BRANCH" \
+    --ids "${IDS_FILE:-$HOME/buzz-home/projects/$project/ids}" --approvers "${GATE_APPROVERS:-owner}" \
+    --reader "${BUZZ_READER:-$HOME/bin/buzz-claude}" --approval-words "${GATE_APPROVAL_WORDS:-approved}" \
+    "${gate_bases[@]}" "${gate_heads[@]}")" || gate_status=$?
+  if ((gate_status != 0)); then
+    for ((i = 0; i < ${#gate_heads[@]}; i += 5)); do
+      git -C "${gate_heads[i + 3]}" branch -D "${gate_heads[i + 4]}" >/dev/null 2>&1 || true
+    done
+    printf '%s\n' "$gate" >&2
+    echo "hand-over refused (gate exit $gate_status); the buzz/$task/* branches were removed." \
+      "Fix the thread (PLAN, approval, VERDICT lines) or run again with --skip-gate \"<reason>\"." >&2
+    exit 3
+  fi
+fi
+
 table="| Repo | Role | Local branch | $BASE_BRANCH now | Lab head | New commits | State | Diff | Unpublished on origin/$BASE_BRANCH | docs/ai-tasks/$task files |"$'\n'
 table+="|---|---|---|---|---|---|---|---|---|---|"$'\n'"$rows"
 [[ -r "$template" ]] || { echo "template missing: $template" >&2; exit 1; }
@@ -191,6 +225,7 @@ table+="|---|---|---|---|---|---|---|---|---|---|"$'\n'"$rows"
       *"{{TABLE}}"*) printf '%s\n%s\n' "$table" "$notes" ;;
       *"{{FETCH}}"*) [[ -n "$fetch" ]] && printf '%s\n' "$fetch" ;;
       *"{{REPORTS}}"*) printf '%s\n' "$reports" ;;
+      *"{{GATE}}"*) printf '%s\n' "$gate" ;;
       *) line="${line//\{\{PROJECT\}\}/$project}"; line="${line//\{\{TASK\}\}/$task}"; line="${line//\{\{BASE\}\}/$BASE_BRANCH}"; printf '%s\n' "$line" ;;
     esac
   done <"$template"

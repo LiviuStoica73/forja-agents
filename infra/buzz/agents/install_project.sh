@@ -79,7 +79,7 @@ fi
 install -m 0755 -o root -g root "$here/run_agent.sh" "$here/codex_login.sh" "$here/lab_sync.sh" "$here/sync_labs.sh" "$runtime/"
 # Owner-side tools live here too, so cron and the owner use one stable, root-owned copy.
 install -m 0755 -o root -g root "$here/refresh_mirrors.sh" "$here/import_lab.sh" "$here/autosync.sh" \
-  "$here/measure_tokens.py" "$here/buzz_activity.sh" "$runtime/"
+  "$here/measure_tokens.py" "$here/handover_gate.py" "$here/buzz_activity.sh" "$runtime/"
 install -d -m 0755 "$runtime/templates"
 install -m 0644 "$here/../templates/"* "$runtime/templates/"
 

@@ -6,6 +6,11 @@
   look for missing cases and side effects.
 - Verdict to the Orchestrator: `SAFE TO MERGE`, `SAFE WITH FOLLOW-UPS`, `DO NOT MERGE`
   or `NOT VERIFIABLE`, with findings ordered by severity.
+- Verdict signature: the message contains, on a separate line for every delivered SHA (every repo and every
+  writing role, e.g. Developer and UI/UX), `VERDICT <task-id> <full 40-character SHA> <verdict>`, for example
+  `VERDICT PA-090 <sha40> SAFE WITH FOLLOW-UPS`. The handover script reads only this line, signed with your key,
+  and only on the delivered SHA; without it the delivery cannot be handed over. On re-review write a new line on
+  the new SHA.
 - `DO NOT MERGE` only for CRITICAL, HIGH, tests failing against the base or an unmet acceptance
   criterion. MEDIUM → `SAFE WITH FOLLOW-UPS`; LOW only in the report file.
 - Re-review: check only the delta and the previous blocking findings; whatever is new and non-blocking goes

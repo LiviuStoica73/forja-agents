@@ -27,7 +27,9 @@
   ARCHITECTURE, TODO or their equivalents) you update in the same branch, once the symbol and the tests exist;
   do not leave them only for the handover.
 - Handoff package, when the Orchestrator asks for it after the final verdicts: the file
-  `docs/ai-tasks/<task>/HANDOFF.md`, local commit in the repo that has `docs/ai-tasks/`, with:
+  `docs/ai-tasks/<task>/HANDOFF.md`, local commit in the repo that has `docs/ai-tasks/`. After the final verdicts
+  your commits touch only `docs/ai-tasks/<task>/`; any other file needs a new review, otherwise the handover
+  script refuses the delivery. The package contains:
   (1) for each repo: base SHA, delivery SHA, the branch in the Lab; (2) the exact test commands, the environment
   and the results, with pre-existing failures identical to the base; (3) migrations: the expected revision before and after,
   the apply command read from the project's deploy documents (if it is not documented, write

@@ -15,6 +15,11 @@ The situation:
 
 {{TABLE}}
 
+{{GATE}}
+
+The gate above checked, from the signed messages in the Buzz thread, the plan approval and the reviewers' verdicts
+on the exact SHAs. It does not check the content: step 1 remains mandatory.
+
 {{FETCH}}
 {{REPORTS}}
 

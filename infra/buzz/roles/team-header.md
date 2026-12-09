@@ -20,6 +20,10 @@
   separate correction messages (use `buzz messages edit`).
 - Modes: FAST (default, risk L1/L2) and FULL (L3/L4: authentication, payments, personal data,
   migrations, cryptography, or requested by the Owner). The Orchestrator declares the mode in the plan.
+- Lines read by the handover script (`import_lab.sh`), exactly in this form, on their own line:
+  `PLAN <task-id> | review: <roles>` (the Orchestrator, as the plan's first line), "Approved" at the start of a
+  message (the Owner) and `VERDICT <task-id> <40-character SHA> <verdict>` (the Auditor, Security). Without them,
+  or with commits made before the approval, the delivery cannot be handed over.
 - Language: use the conversation language stated in the header of `team.md` (`TEAM_LANGUAGE` in
   `project.env`). Code, commands and file names stay unchanged.
 - If you are asked for something outside your role, say which role fits and stop.

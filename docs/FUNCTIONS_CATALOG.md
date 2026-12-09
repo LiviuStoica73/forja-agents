@@ -19,7 +19,7 @@ Columns: **Who** = the user that runs it; **Writes** = what it modifies.
 
 | Script | Who | Writes | Purpose |
 |---|---|---|---|
-| `infra/buzz/agents/run_agent.sh` | runner (systemd) | the role's Lab, `logs/` | starts a role: provider/model from `<role>.role`, "ro" Lab locking, fast-forward sync |
+| `infra/buzz/agents/run_agent.sh` | runner (systemd) | the role's Lab, `logs/` | starts a role: provider/model from `<role>.role`, "ro" Lab locking, fast-forward sync; optional heartbeat (`HEARTBEAT_<ROLE>` + `CHANNEL` in `project.env`, prompt `roles/<role>.heartbeat.md`) |
 | `infra/buzz/agents/lab_sync.sh` | (sourced) | Lab | the rules for bringing a Lab up to date; never loses the role's work |
 | `infra/buzz/agents/sync_labs.sh` | runner (timer) | Labs | periodic sync Lab ← mirror |
 | `infra/buzz/agents/buzz-agent.service.tmpl` | — | — | the systemd unit per project/role (isolation) |
@@ -32,7 +32,8 @@ Columns: **Who** = the user that runs it; **Writes** = what it modifies.
 | `infra/buzz/agents/refresh_mirrors.sh` | owner | `repos/*.git` | mirror ← the Owner's repo (`REPO_SRC_*`); `--dry-run`, refuses to rewrite history |
 | `infra/buzz/agents/autosync.sh` | owner (cron) | mirrors, `buzz/<role>` branches | refresh + automatic import, every minute |
 | `infra/buzz/agents/enable_autosync.sh` | owner | crontab | enables/disables autosync |
-| `infra/buzz/agents/import_lab.sh` | owner | `buzz/<task>/<role>` branches, `~/buzz-handover/` | brings the delivery into the project and writes the handover prompt |
+| `infra/buzz/agents/import_lab.sh` | owner | `buzz/<task>/<role>` branches, `~/buzz-handover/` | brings the delivery into the project and writes the handover prompt; refuses (exit 3) when the gate fails; `--skip-gate "<reason>"` |
+| `infra/buzz/agents/handover_gate.py` | owner (from `import_lab.sh`) | — | the handover gate: reads the task thread with `~/bin/buzz-claude` and requires the Owner's approval of the current `PLAN <task>`, commits after the first approval and a passing `VERDICT <task> <sha40>` from every reviewer in the plan on the head (only `docs/ai-tasks/<task>/` after it); tests `test_handover_gate.py`, `test_import_lab_gate.sh` |
 | `infra/buzz/templates/PROMPT_TASK_HANDOVER.md` | — | — | the prompt for the project's Claude Code session |
 
 ## Observation

@@ -67,8 +67,8 @@ trap 'rm -f "$tmp"' EXIT
   echo
   echo "Conversation language: **$TEAM_LANGUAGE**. Write every message to the Owner and to the other roles,"
   echo "including plans, reports and questions, in $TEAM_LANGUAGE. Code, commands, file names, commit"
-  echo "messages and code comments stay in English. The Owner may approve with \"Approved\" or its"
-  echo "equivalent in $TEAM_LANGUAGE."
+  echo "messages and code comments stay in English. The Owner approves with a message starting with \"Approved\" or its"
+  echo "equivalent in $TEAM_LANGUAGE (a word listed in GATE_APPROVAL_WORDS in project.env)."
   echo
   cat "$roles_dir/team-header.md"
   echo

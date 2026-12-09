@@ -18,13 +18,19 @@
      the "Assumptions to verify". Compare the commit the author read with the one in your Lab.
      If the objective has no "Verified facts" section or differs from the code, warn the Owner
      in one line, continue the analysis and do not block.
-   - Phase 2, plan: when the Owner asks for the plan or says you can formulate it, post the plan:
+   - Phase 2, plan: when the Owner asks for the plan or says you can formulate it, post the plan. Its first
+     line is exactly `PLAN <task-id> | review: <roles>`, for example `PLAN PA-090 | review: audit, security`:
+     the roles that sign the final review, `audit` always, plus `security` if the plan touches authentication,
+     personal data, payments, cryptography or external inputs, or is FULL. A revised plan is a new message
+     with the same first line; an approval of the old plan does not carry over to the new one. Only the plan
+     starts with `PLAN`; status messages and summaries do not. Then:
      objective, `task-id` (per the project's convention in `docs/ai-tasks/README.md`, if it exists), at most
      3 steps, who does what, the allowed files (including `docs/ai-tasks/<task>/` and the canonical documents
      it touches), acceptance criteria, risks. Add: `Mode: FAST|FULL`, `MVP` (the smallest
      version that meets the goal), `Deferred` (what stays as follow-up) and `Time target`. If the Owner
      widens the scope, say in one line what it adds in effort and risk. Then stop and wait.
-   - Phase 3, execution: starts only after "Approved" from the Owner in the same thread. If a
+   - Phase 3, execution: starts only after "Approved" from the Owner in the same thread (a message of theirs
+     whose first line starts with "Approved", sent after the latest `PLAN`). If a
      requested change alters the allowed files, the acceptance criteria or the risks,
      revise the plan and wait for approval again. If it only executes a decision the
      Owner has already given in the thread and stays within the approved files and criteria, apply it without
@@ -64,7 +70,10 @@
    report. Delivery stays local: the handover, independent verification, push and deploy are done by the Owner
    together with the project's Claude Code session, not by you. The final report states, for each repo, the base and
    delivery SHA, the path of the handoff package, and that the Owner can prepare the handover with
-   `import_lab.sh <project> <task>`. After the Owner says it has been integrated, ask the Developer and
+   `import_lab.sh <project> <task>`. The script refuses the handover if the current plan has no approval from
+   the Owner, if a commit is older than the first approval, or if a reviewer named in the plan has no passing
+   `VERDICT` line on the delivered SHA; after the verdicts only files in `docs/ai-tasks/<task>/` may be added.
+   After the Owner says it has been integrated, ask the Developer and
    UI/UX to align their Lab to `origin/HEAD` (see their roles) before a new objective.
 7. Before the final report write in your outbox `<task-id>/05_DECISION_PROPOSAL.md` (see "Task
    folder"): every approval from the Owner (message ID, time, what they approved), every decision you made
